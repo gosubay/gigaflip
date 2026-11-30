@@ -1,8 +1,8 @@
 import { words } from './words.js?v=20261130';
 import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
-import { Speech } from './speech.js?v=mandarin-1';
+import { Speech } from './speech.js?v=vivian-1';
 import { renderPicture } from './pictures.js';
-import { renderWordList, stopWordList } from './word-list.js?v=mandarin-1';
+import { renderWordList, stopWordList } from './word-list.js?v=vivian-1';
 
 const copy = {
   en: {

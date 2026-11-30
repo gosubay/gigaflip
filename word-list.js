@@ -1,7 +1,7 @@
 import { words } from './words.js?v=20261130';
 import { levels } from './game.js';
 import { azureClips } from './audio/azure-clips.js';
-import { Speech } from './speech.js?v=mandarin-1';
+import { Speech } from './speech.js?v=vivian-1';
 import { renderPicture } from './pictures.js';
 
 const labels = {
@@ -41,7 +41,7 @@ export function renderWordList(root, locale) {
   root.innerHTML = `
     <h1>${copy.title}</h1>
     <p class="word-list-note">${azureClips ? copy.recorded : copy.note}
-      ${azureClips ? '' : `<a href="./audio/english.mp3" target="_blank" rel="noopener">${copy.enFile}</a> · <a href="./audio/mandarin.mp3" target="_blank" rel="noopener">${copy.zhFile}</a>`}
+      ${azureClips ? '' : `<a href="./audio/english.mp3" target="_blank" rel="noopener">${copy.enFile}</a> · <a href="./audio/mandarin.mp3?v=vivian-1" target="_blank" rel="noopener">${copy.zhFile}</a>`}
     </p>
     <div class="word-list-filters">
       <input type="search" id="word-search" aria-label="${copy.search}" placeholder="${copy.search}">

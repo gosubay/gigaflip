@@ -1,11 +1,11 @@
 import { englishClips } from './audio/english-clips.js';
-import { mandarinClips } from './audio/mandarin-clips.js';
+import { mandarinClips } from './audio/mandarin-clips.js?v=vivian-1';
 import { azureClips } from './audio/azure-clips.js';
 
 const locale = { en: 'en-US', zh: 'zh-CN' };
 const recordings = {
   en: { clips: englishClips, file: new URL('./audio/english.mp3', import.meta.url) },
-  zh: { clips: mandarinClips, file: new URL('./audio/mandarin.mp3', import.meta.url) },
+  zh: { clips: mandarinClips, file: new URL('./audio/mandarin.mp3?v=vivian-1', import.meta.url) },
 };
 
 export class Speech {
