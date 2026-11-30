@@ -263,7 +263,7 @@ function pick(index) {
 
 function renderFinish() {
   const [first, second] = round.scores;
-  $('finish-title').textContent = round.multiplayer ? (first === second ? t().draw() : t().win(first > second ? 1 : 2)) : t().done;
+  $('finish-title').textContent = round.multiplayer ? (first === second ? t().draw : t().win(first > second ? 1 : 2)) : t().done;
   $('finish-score').textContent = round.multiplayer
     ? t().player(1) + ' ' + first + '  ·  ' + t().player(2) + ' ' + second
     : t().summary(round.turns) + (record ? ' · ' + t().record : '');
