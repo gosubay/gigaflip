@@ -12,8 +12,18 @@ WORDS = ("小", "妹妹", "三角", "猫", "伞", "姐姐", "紫色")
 MODEL = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
 
 
+def usable_segment(samples, rate):
+    voiced = np.flatnonzero(np.abs(samples) > 0.007)
+    if not len(voiced):
+        return None
+    start = max(0, int(voiced[0]) - rate // 20)
+    end = min(len(samples), int(voiced[-1]) + rate // 10)
+    return samples[start:end] if 0.15 < (end - start) / rate < 3 else None
+
+
 def render():
     torch.set_num_threads(4)
+    torch.manual_seed(57)
     destination = Path("audio/auditions")
     destination.mkdir(parents=True, exist_ok=True)
     model = Qwen3TTSModel.from_pretrained(
@@ -29,14 +39,18 @@ def render():
             raise ValueError("Expected exactly seven sample recordings.")
         sections = []
         for word, samples in zip(WORDS, clips):
-            voiced = np.flatnonzero(np.abs(samples) > 0.007)
-            if not len(voiced):
-                raise ValueError(f"{voice} produced silence for {word}.")
-            start = max(0, int(voiced[0]) - rate // 20)
-            end = min(len(samples), int(voiced[-1]) + rate // 10)
-            segment = samples[start:end]
-            if not 0.15 < len(segment) / rate < 3:
-                raise ValueError(f"{voice} produced an invalid clip for {word}.")
+            segment = usable_segment(samples, rate)
+            for spelling in (word, word + "。", word):
+                if segment is not None:
+                    break
+                with torch.inference_mode():
+                    retry, rate = model.generate_custom_voice(
+                        text=spelling, language="Chinese", speaker=voice,
+                        do_sample=True, top_k=25, max_new_tokens=40,
+                    )
+                segment = usable_segment(retry[0], rate)
+            if segment is None:
+                raise ValueError(f"{voice} could not synthesize {word} after three retries.")
             sections.extend((segment, np.zeros(int(rate * 0.48))))
             print(voice, word, round(len(segment) / rate, 3), flush=True)
         with tempfile.TemporaryDirectory() as temp:
