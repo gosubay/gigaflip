@@ -10,6 +10,21 @@ export class Music {
     this.ducked = false;
   }
 
+  startOnLoad() {
+    if (!this.enabled) return;
+    this.play();
+
+    const interaction = new AbortController();
+    const retry = () => {
+      if (window.navigator.userActivation?.isActive === false) return;
+      interaction.abort();
+      this.play();
+    };
+    const options = { capture: true, signal: interaction.signal };
+    document.addEventListener('click', retry, options);
+    document.addEventListener('keydown', retry, options);
+  }
+
   setEnabled(enabled) {
     this.enabled = enabled;
     if (enabled) this.play();
@@ -62,7 +77,7 @@ export class Music {
     if (this.context && this.context.state !== 'running') this.context.resume().catch(() => {});
     if (this.audio.error) this.audio.load();
     if (this.audio.paused) this.audio.play().catch(() => {
-      // A later Start or Music toggle provides another playback gesture.
+      // The first interaction or Music toggle can unlock playback.
     });
   }
 }

@@ -1,7 +1,7 @@
 import { words } from './words.js?v=20261130';
 import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
 import { Speech } from './speech.js?v=music-1';
-import { Music } from './music.js';
+import { Music } from './music.js?v=home-music-1';
 import { Effects } from './effects.js';
 import { renderPicture } from './pictures.js';
 import { renderWordList, stopWordList } from './word-list.js?v=music-1';
@@ -369,3 +369,4 @@ $('language').addEventListener('click', () => {
   renderLanguage();
 });
 renderLanguage();
+music.startOnLoad();
