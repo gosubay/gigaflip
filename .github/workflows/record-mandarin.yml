@@ -1,0 +1,40 @@
+name: Record Mandarin audio
+on:
+  push:
+    branches: [record-mandarin]
+    paths:
+      - .github/workflows/record-mandarin.yml
+      - scripts/record-mandarin.py
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HF_HUB_DISABLE_XET: "1"
+      OMP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install synthesis dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install kokoro==0.9.4 'misaki[zh]>=0.9,<1'
+      - name: Record and validate
+        run: |
+          python scripts/record-mandarin.py
+          node --input-type=module -e "import {words} from './words.js'; import {mandarinClips} from './audio/mandarin-clips.js'; if (words.length !== Object.keys(mandarinClips).length || words.some(({id}) => !mandarinClips[id]?.[1])) process.exit(1);"
+      - name: Store static audio in the recording branch
+        if: github.ref_name == 'record-mandarin'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/mandarin.mp3 audio/mandarin-clips.js
+          git commit -m "Store prerecorded Mandarin vocabulary"
+          git push origin HEAD:record-mandarin
