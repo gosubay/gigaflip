@@ -1,0 +1,40 @@
+name: Record Vivian Mandarin bank
+on:
+  push:
+    branches: [vivian-mandarin]
+    paths:
+      - .github/workflows/record-vivian.yml
+      - scripts/record-vivian.py
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      HF_HUB_DISABLE_XET: "1"
+      OMP_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install synthesis dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install qwen-tts==0.1.1
+      - name: Record Vivian
+        run: python scripts/record-vivian.py
+      - name: Validate MP3 and all vocabulary indexes
+        run: |
+          ffmpeg -hide_banner -v error -xerror -i audio/mandarin.mp3 -f null -
+          npm test
+      - name: Store the validated audio bank
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/mandarin.mp3 audio/mandarin-clips.js
+          git commit -m "Store 192 prerecorded Vivian Mandarin words"
+          git push origin HEAD:vivian-mandarin
