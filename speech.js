@@ -9,8 +9,9 @@ const recordings = {
 };
 
 export class Speech {
-  constructor(onUnavailable) {
+  constructor(onUnavailable, onActiveChange = () => {}) {
     this.onUnavailable = onUnavailable;
+    this.onActiveChange = onActiveChange;
     this.queue = [];
     this.buffers = new Map();
     this.active = false;
@@ -51,7 +52,7 @@ export class Speech {
   stop() {
     this.generation++;
     this.queue.length = 0;
-    this.active = false;
+    this.setActive(false);
     this.source?.stop();
     this.source = null;
     this.audio.pause();
@@ -59,10 +60,16 @@ export class Speech {
     window.speechSynthesis?.cancel();
   }
 
+  setActive(active) {
+    if (this.active === active) return;
+    this.active = active;
+    this.onActiveChange(active);
+  }
+
   async next(generation) {
     if (generation !== this.generation) return;
     const job = this.queue.shift();
-    this.active = !!job;
+    this.setActive(!!job);
     if (!job) return;
 
     const done = () => this.next(generation);

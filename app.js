@@ -1,8 +1,10 @@
 import { words } from './words.js?v=20261130';
 import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
-import { Speech } from './speech.js?v=vivian-1';
+import { Speech } from './speech.js?v=music-1';
+import { Music } from './music.js';
+import { Effects } from './effects.js';
 import { renderPicture } from './pictures.js';
-import { renderWordList, stopWordList } from './word-list.js?v=vivian-1';
+import { renderWordList, stopWordList } from './word-list.js?v=music-1';
 
 const copy = {
   en: {
@@ -21,6 +23,8 @@ const copy = {
     done: 'You found them all!', summary: (n) => 'Turns used · ' + n,
     record: 'New personal best!', unavailable: 'This deck could not be dealt. Try another selection.',
     oneLevel: 'Keep at least one vocabulary level on.',
+    audioSettings: 'Audio settings', gameSounds: 'Game sounds', cardSounds: 'Card sounds',
+    bgm: 'BGM', backgroundMusic: 'Background music', on: 'on', off: 'off',
   },
   zh: {
     title: '巨翻｜汉字配对翻翻乐', subtitle: '翻翻卡片，找出配对！',
@@ -37,6 +41,8 @@ const copy = {
     done: '你把卡片都配对了！', summary: (n) => '共用 ' + n + ' 回合',
     record: '个人新纪录！', unavailable: '无法发牌，请试试其他选项。',
     oneLevel: '请至少选择一个词汇等级。',
+    audioSettings: '音频设置', gameSounds: '游戏音效', cardSounds: '卡片音效',
+    bgm: '背景音乐', backgroundMusic: '背景音乐', on: '开', off: '关',
   },
 };
 
@@ -44,7 +50,13 @@ const $ = (id) => document.getElementById(id);
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 function preference(key) { try { return storage?.getItem(key); } catch { return null; } }
 let locale = preference('gigaflip.locale') === 'zh' ? 'zh' : 'en';
-let settings = { size: 4, mode: 'english', enabled: [...levels], multiplayer: false };
+const music = new Music(preference('gigaflip.music') !== 'false');
+const effects = new Effects(
+  preference('gigaflip.gameSounds') !== 'false',
+  preference('gigaflip.cardSounds') === 'true',
+);
+const onSpeaking = (active) => music.setDucked(active);
+let settings = { size: 4, mode: 'hanzi', enabled: [...levels], multiplayer: false };
 let readAloud = preference('gigaflip.speech') === 'true';
 let round;
 let resolveTimer;
@@ -52,11 +64,40 @@ let feedback = 'ready';
 let record = false;
 const speech = new Speech(() => {
   if (round) $('feedback').textContent = copy[locale].noAudio;
-});
+}, onSpeaking);
 const t = () => copy[locale];
 
 function remember(key, value) {
   try { storage?.setItem(key, value); } catch { /* Private browsing can disable storage. */ }
+}
+
+function renderAudioControls() {
+  const text = t();
+  $('audio-controls').setAttribute('aria-label', text.audioSettings);
+  for (const [id, label, enabled] of [
+    ['game-sounds', text.gameSounds, effects.enabled.game],
+    ['card-sounds', text.cardSounds, effects.enabled.card],
+    ['music', text.bgm, music.enabled],
+  ]) {
+    const button = $(id);
+    button.textContent = label + ' ' + (enabled ? text.on : text.off);
+    button.setAttribute('aria-label', id === 'music' ? text.backgroundMusic : label);
+    button.setAttribute('aria-pressed', String(enabled));
+  }
+}
+
+$('music').addEventListener('click', () => {
+  music.setEnabled(!music.enabled);
+  remember('gigaflip.music', String(music.enabled));
+  renderAudioControls();
+});
+
+for (const [channel, key] of [['game', 'gameSounds'], ['card', 'cardSounds']]) {
+  $(channel + '-sounds').addEventListener('click', () => {
+    effects.setEnabled(channel, !effects.enabled[channel]);
+    remember('gigaflip.' + key, String(effects.enabled[channel]));
+    renderAudioControls();
+  });
 }
 
 function soundLabel() {
@@ -88,7 +129,7 @@ function renderSetup() {
       ${[4, 6, 8].map((size) => radio('size', size, size + ' × ' + size, size === settings.size, text.pairs(size * size / 2))).join('')}
     </div></fieldset>
     <fieldset><legend>${text.pairing}</legend><div class="choices three pairing">
-      ${['english', 'hanzi', 'pinyin'].map((mode) => radio('mode', mode, text[mode], mode === settings.mode)).join('')}
+      ${['hanzi', 'english', 'pinyin'].map((mode) => radio('mode', mode, text[mode], mode === settings.mode)).join('')}
     </div></fieldset>
     <fieldset><legend>${text.vocabulary}</legend><div class="choices three vocab">
       ${levels.map((level) => `<label class="choice"><input type="checkbox" name="level" aria-label="${level}" value="${level}" ${settings.enabled.includes(level) ? 'checked' : ''}>
@@ -145,6 +186,10 @@ function start(starter) {
     return;
   }
   speech.stop();
+  effects.stop('game');
+  effects.stop('card');
+  effects.prepare();
+  music.play();
   window.clearTimeout(resolveTimer);
   if ($('finish').open) $('finish').close();
   round = newRound(cards, settings.multiplayer, starter);
@@ -222,6 +267,9 @@ function renderGame() {
 function pick(index) {
   const card = flip(round, index);
   if (!card) return;
+  effects.prepare();
+  effects.play('game', 'flip');
+  effects.playCard(card);
   if (readAloud && card.kind !== 'picture' && !(settings.mode === 'pinyin' && card.kind === 'zh')) {
     speech.say(card.word, card.kind === 'en' ? 'en' : 'zh');
   }
@@ -231,6 +279,7 @@ function pick(index) {
   resolveTimer = window.setTimeout(() => {
     if (round !== resolving) return;
     const match = settle(round);
+    if (match && !$('play-panel').hidden) effects.play('game', 'match');
     feedback = match ? (round.multiplayer ? 'again' : 'match') : round.multiplayer ? 'ready' : 'miss';
     if (round.finished && !round.multiplayer) record = saveBest(storage, settings, round.turns);
     renderGame();
@@ -262,6 +311,8 @@ function renderFinish() {
 function back() {
   window.clearTimeout(resolveTimer);
   speech.stop();
+  effects.stop('game');
+  effects.stop('card');
   round = null;
   if ($('finish').open) $('finish').close();
   $('game').hidden = true;
@@ -287,7 +338,9 @@ function renderView() {
   other.removeAttribute('aria-current');
   if (wordsVisible) {
     speech.stop();
-    renderWordList($('word-list'), locale);
+    effects.stop('game');
+    effects.stop('card');
+    renderWordList($('word-list'), locale, onSpeaking);
   } else {
     stopWordList();
     if (round?.finished) showFinish();
@@ -298,6 +351,7 @@ window.addEventListener('hashchange', renderView);
 
 function renderLanguage() {
   document.documentElement.lang = locale === 'zh' ? 'zh-Hans' : 'en';
+  renderAudioControls();
   $('language').innerHTML = `<span class="${locale === 'en' ? 'selected' : ''}" lang="en">ENG</span>
     <span aria-hidden="true">/</span><span class="${locale === 'zh' ? 'selected' : ''}" lang="zh-Hans">中文</span>`;
   $('language').setAttribute('aria-label', locale === 'en' ? 'Switch to Chinese' : '切换至英文');

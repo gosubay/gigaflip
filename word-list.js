@@ -1,7 +1,7 @@
 import { words } from './words.js?v=20261130';
 import { levels } from './game.js';
 import { azureClips } from './audio/azure-clips.js';
-import { Speech } from './speech.js?v=vivian-1';
+import { Speech } from './speech.js?v=music-1';
 import { renderPicture } from './pictures.js';
 
 const labels = {
@@ -36,7 +36,7 @@ export function stopWordList() {
   speech?.stop();
 }
 
-export function renderWordList(root, locale) {
+export function renderWordList(root, locale, onSpeaking) {
   const copy = labels[locale];
   root.innerHTML = `
     <h1>${copy.title}</h1>
@@ -64,7 +64,7 @@ export function renderWordList(root, locale) {
     const message = root.querySelector('#word-audio-status');
     message.textContent = labels[root.lang === 'zh-Hans' ? 'zh' : 'en'].noAudio;
     message.hidden = false;
-  });
+  }, onSpeaking);
   root.lang = locale === 'zh' ? 'zh-Hans' : 'en';
 
   function audioButton(word, language) {

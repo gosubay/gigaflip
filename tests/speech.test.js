@@ -7,6 +7,7 @@ import { words } from '../words.js';
 test('rapid spoken flips play sequentially and switching rounds cancels queued clips', async () => {
   const playing = new Set();
   const started = [];
+  const activity = [];
   const context = {
     state: 'running',
     destination: {},
@@ -30,7 +31,8 @@ test('rapid spoken flips play sequentially and switching rounds cancels queued c
     removeAttribute() {}
   };
   globalThis.window = { speechSynthesis: { cancel() {} } };
-  const speech = new Speech(() => assert.fail('Bundled speech should be available'));
+  const speech = new Speech(() => assert.fail('Bundled speech should be available'),
+    (active) => activity.push(active));
   speech.context = context;
   speech.buffers.set('en', Promise.resolve({}));
   speech.buffers.set('zh', Promise.resolve({}));
@@ -42,10 +44,12 @@ test('rapid spoken flips play sequentially and switching rounds cancels queued c
   [...playing][0].stop();
   await new Promise(setImmediate);
   assert.equal(started.length, 2);
+  assert.deepEqual(activity, [true]);
   speech.stop();
   await new Promise(setImmediate);
   assert.equal(started.length, 2);
   assert.equal(playing.size, 0);
+  assert.deepEqual(activity, [true, false]);
 });
 
 test('the Mandarin time index covers every word with non-overlapping clips', () => {

@@ -6,19 +6,28 @@
   <meta name="theme-color" content="#fff6e4">
   <title>GigaFlip Memory Game | 巨翻｜汉字配对翻翻乐</title>
   <link rel="icon" href="./art/gigaflip.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=word-list-1">
-  <script type="module" src="./app.js?v=vivian-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=sounds-1">
+  <script type="module" src="./app.js?v=sounds-1"></script>
 </head>
 <body>
   <div class="shell">
     <header class="masthead">
       <a class="brand" href="./" aria-label="GigaFlip">Giga<span>Flip</span><i>✦</i></a>
-      <button id="language" class="language" type="button"></button>
+      <div class="masthead-controls">
+        <button id="language" class="language" type="button"></button>
+      </div>
     </header>
-    <nav class="site-tabs" aria-label="GigaFlip">
-      <a id="tab-play" href="#play">Play</a>
-      <a id="tab-words" href="#words">Word list</a>
-    </nav>
+    <div class="toolbar">
+      <nav class="site-tabs" aria-label="GigaFlip">
+        <a id="tab-play" href="#play">Play</a>
+        <a id="tab-words" href="#words">Word list</a>
+      </nav>
+      <div id="audio-controls" class="audio-controls" role="group" aria-label="Audio settings">
+        <button id="game-sounds" class="sound" type="button"></button>
+        <button id="card-sounds" class="sound" type="button"></button>
+        <button id="music" class="sound" type="button"></button>
+      </div>
+    </div>
     <main>
       <div id="play-panel">
       <section id="setup" class="setup">

@@ -37,6 +37,8 @@ button:focus-visible, a:focus-visible, .choice:has(:focus-visible) {
 }
 .shell { width: min(1050px, 100%); margin: 0 auto; padding: 20px clamp(12px, 3vw, 28px) 28px; }
 .masthead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 21px; }
+.masthead-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.masthead-controls button { white-space: nowrap; }
 .brand {
   color: var(--plum); text-decoration: none; font: 900 28px/1 "Local Rounded", "Trebuchet MS", sans-serif;
   letter-spacing: -.065em;
@@ -185,8 +187,14 @@ legend { padding: 0; margin-bottom: 7px; font-weight: 900; font-size: 14px; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 14px; margin-bottom: 15px;
+}
+.audio-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.audio-controls .sound { white-space: nowrap; }
 .site-tabs {
-  display: flex; gap: 6px; width: max-content; max-width: 100%; margin: -8px auto 15px;
+  display: flex; gap: 6px; width: max-content; max-width: 100%;
   padding: 4px; border: 1px solid #ead9c6; border-radius: 16px; background: #fffaf0;
 }
 .site-tabs a {
@@ -229,7 +237,8 @@ legend { padding: 0; margin-bottom: 7px; font-weight: 900; font-size: 14px; }
 .word-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .word-actions .sound { min-height: 34px; padding: 6px 8px; font-size: 12px; }
 @media (max-width: 570px) {
-  .site-tabs { margin-top: 0; margin-bottom: 10px; }
+  .toolbar { justify-content: center; margin-bottom: 10px; }
+  .audio-controls .sound { font-size: 12px; padding-inline: 8px; }
   .word-results li { grid-template-columns: 52px minmax(0, 1fr); gap: 5px 9px; }
   .word-picture { grid-row: span 2; }
   .word-actions { grid-column: 2; }
