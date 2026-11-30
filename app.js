@@ -1,8 +1,8 @@
 import { words } from './words.js?v=20261130';
 import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
-import { Speech } from './speech.js';
+import { Speech } from './speech.js?v=mandarin-1';
 import { renderPicture } from './pictures.js';
-import { renderWordList, stopWordList } from './word-list.js';
+import { renderWordList, stopWordList } from './word-list.js?v=mandarin-1';
 
 const copy = {
   en: {
@@ -66,7 +66,7 @@ function soundLabel() {
 function toggleSpeech() {
   readAloud = !readAloud;
   remember('gigaflip.speech', String(readAloud));
-  if (readAloud) speech.prepare();
+  if (readAloud) speech.prepare(settings.mode === 'english' ? 'en' : 'zh');
   else speech.stop();
 }
 
@@ -134,7 +134,7 @@ function renderSound() {
 }
 
 function start(starter) {
-  if (readAloud) speech.prepare();
+  if (readAloud) speech.prepare(settings.mode === 'english' ? 'en' : 'zh');
   let cards;
   try {
     cards = deal(words, settings);

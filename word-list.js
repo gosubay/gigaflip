@@ -1,7 +1,7 @@
 import { words } from './words.js?v=20261130';
 import { levels } from './game.js';
 import { azureClips } from './audio/azure-clips.js';
-import { Speech } from './speech.js';
+import { Speech } from './speech.js?v=mandarin-1';
 import { renderPicture } from './pictures.js';
 
 const labels = {
@@ -10,18 +10,18 @@ const labels = {
     count: (n) => n + (n === 1 ? ' word' : ' words'), noResults: 'No words found.',
     english: 'English', mandarin: 'Mandarin', play: 'Play', noPicture: 'Text only',
     noAudio: 'No voice is available for this word on this device.',
-    note: 'Listen to a word or read it together. The English recordings share one MP3. Mandarin uses your device’s Mandarin voice when available.',
+    note: 'Listen to a word or read it together.',
     recorded: 'Listen to a word or read it together. English and Mandarin both have recordings.',
-    mp3: 'Open full English MP3',
+    enFile: 'English MP3', zhFile: 'Mandarin MP3',
   },
   zh: {
     title: '词汇表', search: '搜索英文、汉字或拼音', level: '词汇等级', all: '全部等级',
     count: (n) => '共 ' + n + ' 个词', noResults: '没有找到相关词语。',
     english: '英文', mandarin: '普通话', play: '播放', noPicture: '仅文字',
     noAudio: '这台设备暂无可用的语音。',
-    note: '可以点击播放，也可以亲子共读。英文录音在同一个 MP3 里。普通话朗读需要设备支持。',
+    note: '可以点击播放，也可以亲子共读。',
     recorded: '可以点击播放，也可以亲子共读。英文和普通话均有录音。',
-    mp3: '打开完整英文 MP3',
+    enFile: '英文 MP3', zhFile: '普通话 MP3',
   },
 };
 
@@ -41,7 +41,7 @@ export function renderWordList(root, locale) {
   root.innerHTML = `
     <h1>${copy.title}</h1>
     <p class="word-list-note">${azureClips ? copy.recorded : copy.note}
-      ${azureClips ? '' : `<a href="./audio/english.mp3" target="_blank" rel="noopener">${copy.mp3}</a>`}
+      ${azureClips ? '' : `<a href="./audio/english.mp3" target="_blank" rel="noopener">${copy.enFile}</a> · <a href="./audio/mandarin.mp3" target="_blank" rel="noopener">${copy.zhFile}</a>`}
     </p>
     <div class="word-list-filters">
       <input type="search" id="word-search" aria-label="${copy.search}" placeholder="${copy.search}">
@@ -77,7 +77,7 @@ export function renderWordList(root, locale) {
     button.addEventListener('click', () => {
       status.hidden = true;
       speech.stop();
-      speech.prepare();
+      speech.prepare(language);
       speech.say(word, language);
     });
     return button;

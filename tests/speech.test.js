@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Speech } from '../speech.js';
+import { mandarinClips } from '../audio/mandarin-clips.js';
+import { words } from '../words.js';
 
 test('rapid spoken flips play sequentially and switching rounds cancels queued clips', async () => {
   const playing = new Set();
@@ -28,14 +30,15 @@ test('rapid spoken flips play sequentially and switching rounds cancels queued c
     removeAttribute() {}
   };
   globalThis.window = { speechSynthesis: { cancel() {} } };
-  const speech = new Speech(() => assert.fail('English audio should be available'));
+  const speech = new Speech(() => assert.fail('Bundled speech should be available'));
   speech.context = context;
-  speech.english = Promise.resolve({});
-  speech.say({ id: 'cat' }, 'en');
+  speech.buffers.set('en', Promise.resolve({}));
+  speech.buffers.set('zh', Promise.resolve({}));
+  speech.say({ id: 'small' }, 'zh');
   speech.say({ id: 'tiger' }, 'en');
   speech.say({ id: 'book' }, 'en');
   await new Promise(setImmediate);
-  assert.equal(started.length, 1);
+  assert.deepEqual(started, [mandarinClips.small[0]]);
   [...playing][0].stop();
   await new Promise(setImmediate);
   assert.equal(started.length, 2);
@@ -43,4 +46,16 @@ test('rapid spoken flips play sequentially and switching rounds cancels queued c
   await new Promise(setImmediate);
   assert.equal(started.length, 2);
   assert.equal(playing.size, 0);
+});
+
+test('the Mandarin time index covers every word with non-overlapping clips', () => {
+  assert.equal(Object.keys(mandarinClips).length, words.length);
+  for (const { id } of words) {
+    assert.ok(mandarinClips[id]?.[1] > 0, id);
+  }
+  let end = 0;
+  for (const [start, duration] of Object.values(mandarinClips).sort(([a], [b]) => a - b)) {
+    assert.ok(start >= end);
+    end = start + duration;
+  }
 });

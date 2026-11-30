@@ -1,32 +1,46 @@
 import { englishClips } from './audio/english-clips.js';
-
+import { mandarinClips } from './audio/mandarin-clips.js';
 import { azureClips } from './audio/azure-clips.js';
 
 const locale = { en: 'en-US', zh: 'zh-CN' };
+const recordings = {
+  en: { clips: englishClips, file: new URL('./audio/english.mp3', import.meta.url) },
+  zh: { clips: mandarinClips, file: new URL('./audio/mandarin.mp3', import.meta.url) },
+};
 
 export class Speech {
   constructor(onUnavailable) {
     this.onUnavailable = onUnavailable;
     this.queue = [];
+    this.buffers = new Map();
     this.active = false;
     this.generation = 0;
     this.audio = new Audio();
   }
 
-  prepare() {
+  prepare(language) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!azureClips && AudioContext && !this.context && Object.keys(englishClips).length) {
-      this.context = new AudioContext();
-      this.english = fetch(new URL('./audio/english.mp3', import.meta.url))
+    if (!azureClips && AudioContext) {
+      this.context ??= new AudioContext();
+      this.ready = this.context.resume().catch(() => {});
+      if (language) this.loadBank(language);
+    }
+    window.speechSynthesis?.getVoices();
+  }
+
+  loadBank(language) {
+    if (!this.buffers.has(language)) {
+      const { file } = recordings[language];
+      const buffer = fetch(file)
         .then((response) => {
-          if (!response.ok) throw new Error('Missing English audio.');
+          if (!response.ok) throw new Error('Missing prerecorded audio.');
           return response.arrayBuffer();
         })
         .then((bytes) => this.context.decodeAudioData(bytes))
         .catch(() => null);
+      this.buffers.set(language, buffer);
     }
-    this.context?.resume().catch(() => {});
-    window.speechSynthesis?.getVoices();
+    return this.buffers.get(language);
   }
 
   say(word, language) {
@@ -53,9 +67,11 @@ export class Speech {
 
     const done = () => this.next(generation);
     const { word, language } = job;
-    const clip = englishClips[word.id];
-    if (language === 'en' && clip && this.context?.state === 'running') {
-      const buffer = await this.english;
+    const clip = recordings[language].clips[word.id];
+    if (!azureClips && clip && this.context) {
+      await this.ready;
+      if (generation !== this.generation) return;
+      const buffer = this.context.state === 'running' ? await this.loadBank(language) : null;
       if (generation !== this.generation) return;
       if (buffer) {
         const source = this.context.createBufferSource();
