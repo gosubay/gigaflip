@@ -6,7 +6,7 @@ Run `python -m http.server 8000` and open `http://localhost:8000/`. Run `npm tes
 
 ## Vocabulary and pictures
 
-The bank contains 64 entries each for Nursery, Kindergarten and Primary. It was curated using [Singapore MOE's Primary One character list](https://www.moe.gov.sg/-/media/files/primary/2015characterlistprimarychinese.pdf) and the [Cambridge Pre A1 Starters picture wordlist](https://www.cambridgeenglish.org/images/351849-pre-a1-starters-wordlist-picture-book.pdf) as references. Pictures use original illustrated cards, CSS shapes and colour faces, and platform emoji for common objects and animals.
+The bank contains 64 entries each for Nursery, Kindergarten and Primary. It was curated using [Singapore MOE's Primary One character list](https://www.moe.gov.sg/-/media/files/primary/2015characterlistprimarychinese.pdf) and the [Cambridge Pre A1 Starters picture wordlist](https://www.cambridgeenglish.org/images/351849-pre-a1-starters-wordlist-picture-book.pdf) as references. Pictures use original illustrated cards, CSS shapes and colour faces, and bundled Twemoji pictograms for common objects and animals. See [art credits](art/TWEMOJI-LICENSE.md).
 
 ## Read aloud
 

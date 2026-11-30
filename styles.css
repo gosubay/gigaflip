@@ -1,4 +1,10 @@
 @font-face {
+  font-family: GigaFlip Pictures;
+  src: url("./art/pictures.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
   font-family: Local Rounded;
   src: local("Arial Rounded MT Bold"), local("Nunito ExtraBold");
   font-weight: 700 900;
@@ -132,7 +138,7 @@ legend { padding: 0; margin-bottom: 7px; font-weight: 900; font-size: 14px; }
 }
 .face.colour { padding: 0; }
 .face img { position: absolute; inset: 4.5%; width: 91%; height: 91%; object-fit: contain; pointer-events: none; }
-.face.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 68cqi; }
+.face.emoji { font-family: "GigaFlip Pictures", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 68cqi; }
 .face.zh { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", SimHei, sans-serif; font-size: min(44cqi, 45px); }
 .face.py, .face.en { display: block; align-content: center; overflow-wrap: anywhere; }
 .face.en { font-size: clamp(8.5px, calc(152cqi / var(--letters)), 25px); }

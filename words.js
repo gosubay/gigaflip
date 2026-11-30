@@ -30,7 +30,7 @@ orange|橙子|chéngzi|🍊|orange
 peach|桃|táo|🍑
 `,
     vegetables: `
-peas|豌豆|wāndòu|🫛
+peas|豌豆|wāndòu|@peas
 corn|玉米|yùmǐ|🌽
 `,
     family: `
@@ -194,7 +194,7 @@ cucumber|黄瓜|huángguā|🥒
 chili|辣椒|làjiāo|🌶️
 garlic|大蒜|dàsuàn|🧄
 pumpkin|南瓜|nánguā|@pumpkin
-ginger|姜|jiāng|🫚
+ginger|姜|jiāng|@ginger
 `,
     objects: `
 anchor|锚|máo|⚓
@@ -204,7 +204,7 @@ phone|手机|shǒujī|📱
 magnet|磁铁|cítiě|🧲
 drum|鼓|gǔ|🥁
 guitar|吉他|jítā|🎸
-flute|笛子|dízi|🪈
+flute|笛子|dízi|@flute
 kite|风筝|fēngzheng|🪁
 bottle|瓶子|píngzi|@bottle
 bucket|水桶|shuǐtǒng|🪣

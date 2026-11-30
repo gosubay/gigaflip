@@ -25,7 +25,7 @@ const copy = {
     players: '玩家人数', solo: '单人', duo: '双人', board: '棋盘大小',
     pairs: (n) => n + ' 对', pairing: '配对方式', english: '英文 ↔ 图片',
     hanzi: '汉字 ↔ 图片', pinyin: '汉字 ↔ 拼音', vocabulary: '词汇等级',
-    level: { Nursery: 'Nursery（幼儿班）', Kindergarten: 'Kindergarten（幼儿园）', Primary: 'Primary（小学）' },
+    level: { Nursery: '幼儿班', Kindergarten: '幼儿园', Primary: '小学' },
     aloud: '朗读', play: '开始玩', back: '设置', turns: '回合', found: '已配对', best: '最佳',
     player: (n) => '玩家 ' + n, whose: (n) => '轮到玩家 ' + n, ready: '任意翻开两张卡片。',
     again: '配对成功，再翻一次！', match: '你找到了一对！', miss: '再试一对吧！',
@@ -89,8 +89,8 @@ function renderSetup() {
       ${['english', 'hanzi', 'pinyin'].map((mode) => radio('mode', mode, text[mode], mode === settings.mode)).join('')}
     </div></fieldset>
     <fieldset><legend>${text.vocabulary}</legend><div class="choices three vocab">
-      ${levels.map((level) => `<label class="choice"><input type="checkbox" name="level" aria-label="" value="${level}" ${settings.enabled.includes(level) ? 'checked' : ''}>
-        <span>${text.level[level]}</span></label>`).join('')}
+      ${levels.map((level) => `<label class="choice"><input type="checkbox" name="level" aria-label="${level}" value="${level}" ${settings.enabled.includes(level) ? 'checked' : ''}>
+        <span>${level}${locale === 'zh' ? `<small aria-hidden="true">${text.level[level]}</small>` : ''}</span></label>`).join('')}
     </div></fieldset>
     <p id="setup-error" class="setup-error" role="status" hidden></p>
     <div class="setup-actions">
