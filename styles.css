@@ -130,9 +130,16 @@ legend { padding: 0; margin-bottom: 7px; font-weight: 900; font-size: 14px; }
 }
 .card.down:hover[aria-disabled="false"] { filter: brightness(1.1); }
 .card.up { border-color: #d5b991; animation: flip-in .18s ease-out; }
-.card.matched { border-color: #84af74; background: #e9f7d6; animation: pop .45s ease-out; z-index: 1; }
-.card.matched::after { content: "✦"; color: #8d5c21; position: absolute; top: -12%; right: 2%; font-size: 42cqi; animation: sparkle .48s ease-out both; pointer-events: none; }
-.card.cleared { opacity: 0; pointer-events: none; }
+.card.matched { border-color: #98beaa; background: #eaf5ee; cursor: pointer; transition: box-shadow .16s ease; }
+.card.matched .face.colour { inset: 12%; }
+.card.matched::after {
+  content: ""; position: absolute; top: 8%; right: 9%; width: clamp(5px, 12cqi, 13px);
+  height: clamp(3px, 7cqi, 8px); border: solid #2f684b; border-width: 0 0 2px 2px;
+  transform: rotate(-45deg); pointer-events: none;
+}
+.card.matching, .card.matched[data-reviewing] {
+  border-color: #519d76; background: #d8f3e4; box-shadow: 0 0 0 2px #64a982, 0 0 10px #73c99d;
+}
 .card[aria-disabled="true"] { cursor: default; }
 .face {
   position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
@@ -166,7 +173,6 @@ legend { padding: 0; margin-bottom: 7px; font-weight: 900; font-size: 14px; }
 .finish .plain { margin-left: 6px; }
 @keyframes flip-in { from { transform: scaleX(.32); } to { transform: scaleX(1); } }
 @keyframes pop { 0%, 100% { transform: scale(1); } 38% { transform: scale(1.09); } }
-@keyframes sparkle { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-16%) scale(1.2); opacity: 0; } }
 @media (max-width: 670px) {
   .shell { padding-top: 12px; }
   .masthead { margin-bottom: 12px; }

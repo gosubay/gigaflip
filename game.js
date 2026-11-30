@@ -71,7 +71,7 @@ export function flip(round, index) {
 export function settle(round) {
   if (!round.pending) return false;
   const match = round.pending === 'match';
-  for (const index of round.picked) round.cards[index].state = match ? 'cleared' : 'down';
+  for (const index of round.picked) round.cards[index].state = match ? 'matched' : 'down';
   round.pending = null;
   round.picked = [];
   if (match) {

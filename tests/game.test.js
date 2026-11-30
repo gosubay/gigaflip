@@ -69,7 +69,7 @@ function playCards(ids, multiplayer, starter = 0) {
   return newRound(ids.map((id) => ({ word: { id }, kind: 'picture', state: 'down' })), multiplayer, starter);
 }
 
-test('two pictures may be flipped, rapid taps are ignored, and matched slots stay cleared', () => {
+test('two cards may be flipped, rapid taps are ignored, and matched cards stay matched', () => {
   const round = playCards([1, 2, 1, 2], false);
   assert.ok(flip(round, 0));
   assert.equal(flip(round, 0), null);
@@ -84,8 +84,10 @@ test('two pictures may be flipped, rapid taps are ignored, and matched slots sta
   flip(round, 2);
   assert.equal(settle(round), true);
   assert.equal(round.cards.length, 4);
-  assert.equal(round.cards[0].state, 'cleared');
+  assert.equal(round.cards[0].state, 'matched');
+  assert.equal(round.cards[2].state, 'matched');
   assert.equal(flip(round, 0), null);
+  assert.equal(round.turns, 2);
   flip(round, 1);
   flip(round, 3);
   settle(round);

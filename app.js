@@ -1,5 +1,5 @@
 import { words } from './words.js?v=20261130';
-import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
+import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js?v=matched-cards-1';
 import { Speech } from './speech.js?v=music-1';
 import { Music } from './music.js?v=home-music-1';
 import { Effects } from './effects.js';
@@ -18,7 +18,7 @@ const copy = {
     whose: (n) => 'Player ' + n + '’s turn', ready: 'Flip any two cards.',
     again: 'A match! Go again.', match: 'You found a pair!', miss: 'Try another pair!',
     noAudio: 'No local voice is available for this language.',
-    card: (n) => 'Card ' + n, hidden: 'face down', cleared: 'matched', grid: 'Memory cards',
+    card: (n) => 'Card ' + n, hidden: 'face down', matched: 'matched', grid: 'Memory cards',
     rematch: 'Play again', win: (n) => 'Player ' + n + ' wins!', draw: 'It’s a tie!',
     done: 'You found them all!', summary: (n) => 'Turns used · ' + n,
     record: 'New personal best!', unavailable: 'This deck could not be dealt. Try another selection.',
@@ -36,7 +36,7 @@ const copy = {
     player: (n) => '玩家 ' + n, whose: (n) => '轮到玩家 ' + n, ready: '任意翻开两张卡片。',
     again: '配对成功，再翻一次！', match: '你找到了一对！', miss: '再试一对吧！',
     noAudio: '此语言暂无可用的本机语音。',
-    card: (n) => '卡片 ' + n, hidden: '盖着', cleared: '已配对', grid: '配对卡片',
+    card: (n) => '卡片 ' + n, hidden: '盖着', matched: '已配对', grid: '配对卡片',
     rematch: '再玩一局', win: (n) => '玩家 ' + n + ' 赢了！', draw: '平局！',
     done: '你把卡片都配对了！', summary: (n) => '共用 ' + n + ' 回合',
     record: '个人新纪录！', unavailable: '无法发牌，请试试其他选项。',
@@ -60,6 +60,7 @@ let settings = { size: 4, mode: 'hanzi', enabled: [...levels], multiplayer: fals
 let readAloud = preference('gigaflip.speech') === 'true';
 let round;
 let resolveTimer;
+let reviewTimer;
 let feedback = 'ready';
 let record = false;
 const speech = new Speech(() => {
@@ -191,6 +192,7 @@ function start(starter) {
   effects.prepare();
   music.play();
   window.clearTimeout(resolveTimer);
+  clearReview();
   if ($('finish').open) $('finish').close();
   round = newRound(cards, settings.multiplayer, starter);
   feedback = 'ready';
@@ -218,20 +220,21 @@ function renderCard(card, index) {
   const face = button.firstElementChild;
   const state = card.state;
   const label = card.kind === 'picture' ? (locale === 'en' ? card.word.en : card.word.zh) : card.word[card.kind];
-  button.setAttribute('aria-label', t().card(index + 1) + ' · ' +
-    (state === 'up' ? label : state === 'cleared' ? t().cleared : t().hidden));
-  button.setAttribute('aria-disabled', String(state !== 'down' || !!round.pending));
-  button.tabIndex = state === 'cleared' ? -1 : 0;
+  const description = state === 'matched' ? label + ' · ' + t().matched :
+    state === 'up' ? label : t().hidden;
+  button.setAttribute('aria-label', t().card(index + 1) + ' · ' + description);
+  button.setAttribute('aria-disabled', String(state !== 'matched' && (state !== 'down' || !!round.pending)));
   const appearance = 'card ' + state +
-    (state === 'up' && round.pending === 'match' ? ' matched' : '');
+    (state === 'up' && round.pending === 'match' ? ' matching' : '');
   button.className = appearance;
-  if (face.dataset.state === state) return;
+  const visible = state !== 'down';
+  if (face.dataset.visible === String(visible)) return;
   face.replaceChildren();
   face.className = 'face';
   face.removeAttribute('style');
   face.removeAttribute('lang');
-  face.dataset.state = state;
-  if (state !== 'up') return;
+  face.dataset.visible = String(visible);
+  if (!visible) return;
   if (card.kind === 'picture') {
     renderPicture(face, card.word);
   } else {
@@ -264,7 +267,34 @@ function renderGame() {
   round.cards.forEach(renderCard);
 }
 
+function clearReview() {
+  window.clearTimeout(reviewTimer);
+  for (const button of $('board').querySelectorAll('[data-reviewing]')) {
+    button.removeAttribute('data-reviewing');
+  }
+}
+
+function reviewPair(word) {
+  clearReview();
+  const buttons = $('board').children;
+  round.cards.forEach((card, index) => {
+    if (card.state === 'matched' && card.word.id === word.id) {
+      buttons[index].setAttribute('data-reviewing', '');
+    }
+  });
+  reviewTimer = window.setTimeout(clearReview, 700);
+  if (readAloud) {
+    speech.stop();
+    speech.say(word, settings.mode === 'english' ? 'en' : 'zh');
+  }
+}
+
 function pick(index) {
+  const selected = round.cards[index];
+  if (selected.state === 'matched') {
+    reviewPair(selected.word);
+    return;
+  }
   const card = flip(round, index);
   if (!card) return;
   effects.prepare();
@@ -286,8 +316,6 @@ function pick(index) {
     if (round.finished) {
       renderFinish();
       showFinish();
-    } else if (document.activeElement?.classList.contains('cleared')) {
-      $('board').querySelector('.down')?.focus();
     }
   }, round.pending === 'match' ? 480 : 900);
 }
@@ -310,6 +338,7 @@ function renderFinish() {
 
 function back() {
   window.clearTimeout(resolveTimer);
+  clearReview();
   speech.stop();
   effects.stop('game');
   effects.stop('card');
