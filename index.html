@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6e4">
+  <title>GigaFlip Memory Game | 巨翻｜汉字配对翻翻乐</title>
+  <link rel="icon" href="./art/cat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <a class="brand" href="./" aria-label="GigaFlip">Giga<span>Flip</span><i>✦</i></a>
+      <button id="language" class="language" type="button"></button>
+    </header>
+    <main>
+      <section id="setup" class="setup">
+        <div class="intro">
+          <img src="./art/meadow.svg" class="meadow" alt="" fetchpriority="high">
+          <div class="intro-copy">
+            <h1 id="title"></h1>
+            <p id="subtitle"></p>
+          </div>
+        </div>
+        <form id="play-form" class="settings"></form>
+      </section>
+      <section id="game" class="game" hidden>
+        <header class="game-header">
+          <button id="back" class="plain" type="button"></button>
+          <div id="round-label"></div>
+          <button id="game-speech" class="sound" type="button"></button>
+        </header>
+        <div id="score" class="score" aria-live="polite"></div>
+        <div id="board" class="board" role="group"></div>
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+      </section>
+    </main>
+  </div>
+  <dialog id="finish" class="finish">
+    <div class="finish-art" aria-hidden="true">✦ <img src="./art/cat.svg" alt=""> ✦</div>
+    <h2 id="finish-title"></h2>
+    <p id="finish-score"></p>
+    <button id="rematch" class="primary" type="button"></button>
+    <button id="finish-back" class="plain" type="button"></button>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,307 @@
+import { words } from './words.js';
+import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
+import { Speech } from './speech.js';
+
+const copy = {
+  en: {
+    title: 'GigaFlip Memory Game', subtitle: 'Flip the cards. Find the pairs!',
+    players: 'Players', solo: 'Solo', duo: 'Two players', board: 'Board size',
+    pairs: (n) => n + ' pairs', pairing: 'Match by', english: 'English ↔ Picture',
+    hanzi: 'Hanzi ↔ Picture', pinyin: 'Hanzi ↔ Pinyin', vocabulary: 'Vocabulary',
+    level: { Nursery: 'Nursery', Kindergarten: 'Kindergarten', Primary: 'Primary' },
+    aloud: 'Read aloud', play: 'Let’s play', back: 'Setup', turns: 'Turns',
+    found: 'Pairs', best: 'Best', player: (n) => 'Player ' + n,
+    whose: (n) => 'Player ' + n + '’s turn', ready: 'Flip any two cards.',
+    again: 'A match! Go again.', match: 'You found a pair!', miss: 'Try another pair!',
+    noAudio: 'No local voice is available for this language.',
+    card: (n) => 'Card ' + n, hidden: 'face down', cleared: 'matched', grid: 'Memory cards',
+    rematch: 'Play again', win: (n) => 'Player ' + n + ' wins!', draw: 'It’s a tie!',
+    done: 'You found them all!', summary: (n) => 'Turns used · ' + n,
+    record: 'New personal best!', unavailable: 'This deck could not be dealt. Try another selection.',
+    oneLevel: 'Keep at least one vocabulary level on.',
+  },
+  zh: {
+    title: '巨翻｜汉字配对翻翻乐', subtitle: '翻翻卡片，找出配对！',
+    players: '玩家人数', solo: '单人', duo: '双人', board: '棋盘大小',
+    pairs: (n) => n + ' 对', pairing: '配对方式', english: '英文 ↔ 图片',
+    hanzi: '汉字 ↔ 图片', pinyin: '汉字 ↔ 拼音', vocabulary: '词汇等级',
+    level: { Nursery: 'Nursery（幼儿班）', Kindergarten: 'Kindergarten（幼儿园）', Primary: 'Primary（小学）' },
+    aloud: '朗读', play: '开始玩', back: '设置', turns: '回合', found: '已配对', best: '最佳',
+    player: (n) => '玩家 ' + n, whose: (n) => '轮到玩家 ' + n, ready: '任意翻开两张卡片。',
+    again: '配对成功，再翻一次！', match: '你找到了一对！', miss: '再试一对吧！',
+    noAudio: '此语言暂无可用的本机语音。',
+    card: (n) => '卡片 ' + n, hidden: '盖着', cleared: '已配对', grid: '配对卡片',
+    rematch: '再玩一局', win: (n) => '玩家 ' + n + ' 赢了！', draw: '平局！',
+    done: '你把卡片都配对了！', summary: (n) => '共用 ' + n + ' 回合',
+    record: '个人新纪录！', unavailable: '无法发牌，请试试其他选项。',
+    oneLevel: '请至少选择一个词汇等级。',
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const storage = (() => { try { return window.localStorage; } catch { return null; } })();
+function preference(key) { try { return storage?.getItem(key); } catch { return null; } }
+let locale = preference('gigaflip.locale') === 'zh' ? 'zh' : 'en';
+let settings = { size: 4, mode: 'english', enabled: [...levels], multiplayer: false };
+let readAloud = preference('gigaflip.speech') === 'true';
+let round;
+let resolveTimer;
+let feedback = 'ready';
+let record = false;
+const speech = new Speech(() => {
+  if (round) $('feedback').textContent = copy[locale].noAudio;
+});
+const t = () => copy[locale];
+
+function remember(key, value) {
+  try { storage?.setItem(key, value); } catch { /* Private browsing can disable storage. */ }
+}
+
+function soundLabel() {
+  return (readAloud ? '◖)) ' : '◖× ') + t().aloud;
+}
+
+function toggleSpeech() {
+  readAloud = !readAloud;
+  remember('gigaflip.speech', String(readAloud));
+  if (readAloud) speech.prepare();
+  else speech.stop();
+}
+
+function radio(name, value, label, selected, detail = '') {
+  return `<label class="choice"><input type="radio" name="${name}" value="${value}" ${selected ? 'checked' : ''}>
+    <span>${label}${detail ? `<small>${detail}</small>` : ''}</span></label>`;
+}
+
+function renderSetup() {
+  const text = t();
+  $('title').textContent = text.title;
+  $('subtitle').textContent = text.subtitle;
+  $('play-form').innerHTML = `
+    <fieldset><legend>${text.players}</legend><div class="choices two">
+      ${radio('players', 'solo', text.solo, !settings.multiplayer)}
+      ${radio('players', 'duo', text.duo, settings.multiplayer)}
+    </div></fieldset>
+    <fieldset><legend>${text.board}</legend><div class="choices three">
+      ${[4, 6, 8].map((size) => radio('size', size, size + ' × ' + size, size === settings.size, text.pairs(size * size / 2))).join('')}
+    </div></fieldset>
+    <fieldset><legend>${text.pairing}</legend><div class="choices three pairing">
+      ${['english', 'hanzi', 'pinyin'].map((mode) => radio('mode', mode, text[mode], mode === settings.mode)).join('')}
+    </div></fieldset>
+    <fieldset><legend>${text.vocabulary}</legend><div class="choices three vocab">
+      ${levels.map((level) => `<label class="choice"><input type="checkbox" name="level" aria-label="" value="${level}" ${settings.enabled.includes(level) ? 'checked' : ''}>
+        <span>${text.level[level]}</span></label>`).join('')}
+    </div></fieldset>
+    <p id="setup-error" class="setup-error" role="status" hidden></p>
+    <div class="setup-actions">
+      <button id="setup-speech" class="sound" type="button" aria-pressed="${readAloud}">${soundLabel()}</button>
+      <button class="primary" type="submit">${text.play} <span aria-hidden="true">↗</span></button>
+    </div>`;
+  $('setup-speech').addEventListener('click', () => {
+    toggleSpeech();
+    renderSound();
+  });
+}
+
+$('play-form').addEventListener('change', (event) => {
+  const form = new FormData(event.currentTarget);
+  const enabled = form.getAll('level');
+  $('setup-error').hidden = true;
+  if (!enabled.length) {
+    event.target.checked = true;
+    $('setup-error').textContent = t().oneLevel;
+    $('setup-error').hidden = false;
+    return;
+  }
+  settings = { size: Number(form.get('size')), mode: form.get('mode'), enabled,
+    multiplayer: form.get('players') === 'duo' };
+});
+
+$('play-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  start(0);
+});
+
+function renderSound() {
+  for (const id of ['setup-speech', 'game-speech']) {
+    const button = $(id);
+    if (!button) continue;
+    button.textContent = soundLabel();
+    button.setAttribute('aria-pressed', String(readAloud));
+  }
+}
+
+function start(starter) {
+  if (readAloud) speech.prepare();
+  let cards;
+  try {
+    cards = deal(words, settings);
+  } catch (error) {
+    console.error(error);
+    $('setup-error').textContent = t().unavailable;
+    $('setup-error').hidden = false;
+    return;
+  }
+  speech.stop();
+  window.clearTimeout(resolveTimer);
+  if ($('finish').open) $('finish').close();
+  round = newRound(cards, settings.multiplayer, starter);
+  feedback = 'ready';
+  record = false;
+  $('setup').hidden = true;
+  $('game').hidden = false;
+  $('board').style.setProperty('--size', settings.size);
+  $('board').replaceChildren(...cards.map((card, index) => {
+    const button = document.createElement('button');
+    button.className = 'card down';
+    button.type = 'button';
+    button.addEventListener('click', () => pick(index));
+    const face = document.createElement('span');
+    face.className = 'face';
+    button.append(face);
+    return button;
+  }));
+  renderGame();
+  $('back').focus();
+}
+
+function picture(face, card) {
+  const { image } = card.word;
+  if (image.startsWith('#')) {
+    face.style.backgroundColor = image;
+    face.classList.add('colour');
+  } else if (image.startsWith('@')) {
+    const img = document.createElement('img');
+    img.src = './art/' + image.slice(1) + '.svg';
+    img.alt = '';
+    face.append(img);
+  } else if (image.startsWith('=')) {
+    const shape = document.createElement('span');
+    shape.className = 'shape ' + image.slice(1);
+    face.append(shape);
+  } else {
+    face.classList.add('emoji');
+    face.textContent = image;
+  }
+}
+
+function renderCard(card, index) {
+  const button = $('board').children[index];
+  const face = button.firstElementChild;
+  const state = card.state;
+  const label = card.kind === 'picture' ? (locale === 'en' ? card.word.en : card.word.zh) : card.word[card.kind];
+  button.setAttribute('aria-label', t().card(index + 1) + ' · ' +
+    (state === 'up' ? label : state === 'cleared' ? t().cleared : t().hidden));
+  button.setAttribute('aria-disabled', String(state !== 'down' || !!round.pending));
+  button.tabIndex = state === 'cleared' ? -1 : 0;
+  const appearance = 'card ' + state +
+    (state === 'up' && round.pending === 'match' ? ' matched' : '');
+  button.className = appearance;
+  if (face.dataset.state === state) return;
+  face.replaceChildren();
+  face.className = 'face';
+  face.removeAttribute('style');
+  face.removeAttribute('lang');
+  face.dataset.state = state;
+  if (state !== 'up') return;
+  if (card.kind === 'picture') {
+    picture(face, card);
+  } else {
+    face.classList.add(card.kind);
+    face.lang = card.kind === 'en' ? 'en-US' : card.kind === 'py' ? 'zh-Latn' : 'zh-Hans';
+    // Fit a long word without shrinking every label on the board.
+    face.style.setProperty('--letters', Math.max(card.word[card.kind].split(/\s+/)
+      .reduce((max, part) => Math.max(part.length, max), 0), 1));
+    face.textContent = card.word[card.kind];
+  }
+}
+
+function renderGame() {
+  $('back').textContent = '← ' + t().back;
+  $('round-label').textContent = settings.size + ' × ' + settings.size + ' · ' + t()[settings.mode];
+  $('board').setAttribute('aria-label', t().grid);
+  $('feedback').textContent = t()[feedback];
+  renderSound();
+  if (round.multiplayer) {
+    $('score').innerHTML = round.scores.map((score, index) =>
+      `<div class="stat player-${index} ${round.player === index ? 'active' : ''}">
+        <span>${round.player === index && !round.finished ? t().whose(index + 1) : t().player(index + 1)}</span>
+        <strong>${score}</strong>
+      </div>`).join('');
+  } else {
+    $('score').innerHTML = `<div class="stat"><span>${t().found}</span><strong>${round.pairs} / ${round.cards.length / 2}</strong></div>
+      <div class="stat"><span>${t().turns}</span><strong>${round.turns}</strong></div>
+      <div class="stat"><span>${t().best}</span><strong>${getBest(storage, settings) ?? '–'}</strong></div>`;
+  }
+  round.cards.forEach(renderCard);
+}
+
+function pick(index) {
+  const card = flip(round, index);
+  if (!card) return;
+  if (readAloud && card.kind !== 'picture' && !(settings.mode === 'pinyin' && card.kind === 'zh')) {
+    speech.say(card.word, card.kind === 'en' ? 'en' : 'zh');
+  }
+  renderGame();
+  if (!round.pending) return;
+  const resolving = round;
+  resolveTimer = window.setTimeout(() => {
+    if (round !== resolving) return;
+    const match = settle(round);
+    feedback = match ? (round.multiplayer ? 'again' : 'match') : round.multiplayer ? 'ready' : 'miss';
+    if (round.finished && !round.multiplayer) record = saveBest(storage, settings, round.turns);
+    renderGame();
+    if (round.finished) {
+      renderFinish();
+      $('finish').showModal();
+      $('rematch').focus();
+    } else if (document.activeElement?.classList.contains('cleared')) {
+      $('board').querySelector('.down')?.focus();
+    }
+  }, round.pending === 'match' ? 480 : 900);
+}
+
+function renderFinish() {
+  const [first, second] = round.scores;
+  $('finish-title').textContent = round.multiplayer ? (first === second ? t().draw() : t().win(first > second ? 1 : 2)) : t().done;
+  $('finish-score').textContent = round.multiplayer
+    ? t().player(1) + ' ' + first + '  ·  ' + t().player(2) + ' ' + second
+    : t().summary(round.turns) + (record ? ' · ' + t().record : '');
+  $('rematch').textContent = t().rematch + ' ↗';
+  $('finish-back').textContent = t().back;
+}
+
+function back() {
+  window.clearTimeout(resolveTimer);
+  speech.stop();
+  round = null;
+  if ($('finish').open) $('finish').close();
+  $('game').hidden = true;
+  $('setup').hidden = false;
+  $('play-form').querySelector('[type="submit"]').focus();
+}
+
+$('back').addEventListener('click', back);
+$('finish-back').addEventListener('click', back);
+$('finish').addEventListener('cancel', (event) => { event.preventDefault(); back(); });
+$('rematch').addEventListener('click', () => start(round.multiplayer ? 1 - round.starter : 0));
+$('game-speech').addEventListener('click', () => { toggleSpeech(); renderSound(); });
+
+function renderLanguage() {
+  document.documentElement.lang = locale === 'zh' ? 'zh-Hans' : 'en';
+  $('language').innerHTML = `<span class="${locale === 'en' ? 'selected' : ''}" lang="en">ENG</span>
+    <span aria-hidden="true">/</span><span class="${locale === 'zh' ? 'selected' : ''}" lang="zh-Hans">中文</span>`;
+  $('language').setAttribute('aria-label', locale === 'en' ? 'Switch to Chinese' : '切换至英文');
+  renderSetup();
+  if (round) {
+    renderGame();
+    if (round.finished) renderFinish();
+  }
+}
+
+$('language').addEventListener('click', () => {
+  locale = locale === 'en' ? 'zh' : 'en';
+  remember('gigaflip.locale', locale);
+  renderLanguage();
+});
+renderLanguage();
