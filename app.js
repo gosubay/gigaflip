@@ -1,4 +1,4 @@
-import { words } from './words.js';
+import { words } from './words.js?v=20261130';
 import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
 import { Speech } from './speech.js';
 
