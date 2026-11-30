@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#fff6e4">
   <title>GigaFlip Memory Game | 巨翻｜汉字配对翻翻乐</title>
   <link rel="icon" href="./art/cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261130">
-  <script type="module" src="./app.js?v=20261130"></script>
+  <link rel="stylesheet" href="./styles.css?v=word-list-1">
+  <script type="module" src="./app.js?v=word-list-1"></script>
 </head>
 <body>
   <div class="shell">
@@ -15,7 +15,12 @@
       <a class="brand" href="./" aria-label="GigaFlip">Giga<span>Flip</span><i>✦</i></a>
       <button id="language" class="language" type="button"></button>
     </header>
+    <nav class="site-tabs" aria-label="GigaFlip">
+      <a id="tab-play" href="#play">Play</a>
+      <a id="tab-words" href="#words">Word list</a>
+    </nav>
     <main>
+      <div id="play-panel">
       <section id="setup" class="setup">
         <div class="intro">
           <img src="./art/meadow.svg" class="meadow" alt="" fetchpriority="high">
@@ -36,6 +41,8 @@
         <div id="board" class="board" role="group"></div>
         <p id="feedback" class="feedback" aria-live="polite"></p>
       </section>
+      </div>
+      <section id="word-list" class="word-list" hidden></section>
     </main>
   </div>
   <dialog id="finish" class="finish">

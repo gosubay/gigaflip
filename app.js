@@ -1,6 +1,8 @@
 import { words } from './words.js?v=20261130';
 import { levels, deal, newRound, flip, settle, getBest, saveBest } from './game.js';
 import { Speech } from './speech.js';
+import { renderPicture } from './pictures.js';
+import { renderWordList, stopWordList } from './word-list.js';
 
 const copy = {
   en: {
@@ -165,25 +167,6 @@ function start(starter) {
   $('back').focus();
 }
 
-function picture(face, card) {
-  const { image } = card.word;
-  if (image.startsWith('#')) {
-    face.style.backgroundColor = image;
-    face.classList.add('colour');
-  } else if (image.startsWith('@')) {
-    const img = document.createElement('img');
-    img.src = './art/' + image.slice(1) + '.svg';
-    img.alt = '';
-    face.append(img);
-  } else if (image.startsWith('=')) {
-    const shape = document.createElement('span');
-    shape.className = 'shape ' + image.slice(1);
-    face.append(shape);
-  } else {
-    face.classList.add('emoji');
-    face.textContent = image;
-  }
-}
 
 function renderCard(card, index) {
   const button = $('board').children[index];
@@ -205,7 +188,7 @@ function renderCard(card, index) {
   face.dataset.state = state;
   if (state !== 'up') return;
   if (card.kind === 'picture') {
-    picture(face, card);
+    renderPicture(face, card.word);
   } else {
     face.classList.add(card.kind);
     face.lang = card.kind === 'en' ? 'en-US' : card.kind === 'py' ? 'zh-Latn' : 'zh-Hans';
@@ -253,12 +236,17 @@ function pick(index) {
     renderGame();
     if (round.finished) {
       renderFinish();
-      $('finish').showModal();
-      $('rematch').focus();
+      showFinish();
     } else if (document.activeElement?.classList.contains('cleared')) {
       $('board').querySelector('.down')?.focus();
     }
   }, round.pending === 'match' ? 480 : 900);
+}
+
+function showFinish() {
+  if ($('play-panel').hidden || $('finish').open) return;
+  $('finish').showModal();
+  $('rematch').focus();
 }
 
 function renderFinish() {
@@ -287,6 +275,27 @@ $('finish').addEventListener('cancel', (event) => { event.preventDefault(); back
 $('rematch').addEventListener('click', () => start(round.multiplayer ? 1 - round.starter : 0));
 $('game-speech').addEventListener('click', () => { toggleSpeech(); renderSound(); });
 
+function renderView() {
+  const wordsVisible = window.location.hash === '#words';
+  $('play-panel').hidden = wordsVisible;
+  $('word-list').hidden = !wordsVisible;
+  $('tab-play').textContent = locale === 'en' ? 'Play' : '游戏';
+  $('tab-words').textContent = locale === 'en' ? 'Word list' : '词汇表';
+  const selected = $('tab-' + (wordsVisible ? 'words' : 'play'));
+  const other = $('tab-' + (wordsVisible ? 'play' : 'words'));
+  selected.setAttribute('aria-current', 'page');
+  other.removeAttribute('aria-current');
+  if (wordsVisible) {
+    speech.stop();
+    renderWordList($('word-list'), locale);
+  } else {
+    stopWordList();
+    if (round?.finished) showFinish();
+  }
+}
+
+window.addEventListener('hashchange', renderView);
+
 function renderLanguage() {
   document.documentElement.lang = locale === 'zh' ? 'zh-Hans' : 'en';
   $('language').innerHTML = `<span class="${locale === 'en' ? 'selected' : ''}" lang="en">ENG</span>
@@ -297,6 +306,7 @@ function renderLanguage() {
     renderGame();
     if (round.finished) renderFinish();
   }
+  renderView();
 }
 
 $('language').addEventListener('click', () => {
